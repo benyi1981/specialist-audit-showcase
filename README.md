@@ -1,35 +1,44 @@
 # Specialist Audit
 
-**How can a specialist audit their own practice without sending consultation letters to a cloud AI service?**
+**Local AI for reviewing clinical evidence**  
+Python · SQL · PySide6 · SQLCipher · llama.cpp
 
-Specialist Audit is a desktop application in design review for Australian specialists, starting with neurologists. The goal is to turn a folder of letters into evidence for continuing professional development audits.
+A neurologist wants to know how often consultations with patients who have epilepsy include a discussion about driving. A letter might mention advice given last year, a plan to discuss driving next month, or a conversation that happened today. Only the last one answers the audit question.
 
-## Prototype demo
+I’m building Specialist Audit to help Australian specialists check questions like this on their own computers. The project currently includes a desktop review demo and a local AI evaluation tool. All examples are fictional.
 
-![Three illustrated steps showing a letter, extracted facts and an outstanding blood test](walkthrough.gif)
+## When an exact quote gives the wrong answer
 
-This looping illustration uses fictional data to show the earlier **Letter Tracker** prototype workflow. It is not a recording of the finished desktop app.
+In one follow-up letter, the model reported a dose increase from an earlier visit. The quotation was genuine. The current plan was to continue the existing dose.
 
-1. **Import** a consultation letter and extract medication changes, results and follow-up actions locally.
-2. **Review** the proposed facts against the original text. The prototype flags quotes it cannot find so the reviewer can check them before saving.
-3. **Track** outstanding actions across patients and mark them complete.
+I tested three ways to catch that error.
 
-## Engineering choices
-
-| Problem | Prototype approach |
+| Approach | What I learned |
 | --- | --- |
-| Keep clinical text local | Run inference through Ollama and store records in an encrypted SQLCipher database. |
-| Make model output checkable | Match quoted evidence against the letter and link answers back to sources. |
-| Keep follow-up work visible | Use structured action records with due dates and completion status. |
+| Match a generated quote against the letter | This catches invented or stitched-together text. A genuine quote can still refer to the wrong visit. |
+| Ask the model for a sentence number | Python can retrieve the original wording and page. The model sometimes picks a follow-up appointment when the question asks about treatment. |
+| Filter for doses in the current management section | A simple Python rule found one candidate in each of three development letters. The model selected two and declined to answer on the third. |
 
-The prototype uses Python, FastAPI and a local browser interface.
+That last result changed the evaluation plan. I’ll compare the model with the simple rule on unseen patients, including letters with several doses or no dose at all. Three letters from two fictional patients are enough to expose a failure, but too few to estimate accuracy.
 
-## Next design milestone
+## What the desktop demo does
 
-The proposed desktop app moves from tracking individual patients to auditing a group. For example, a specialist could first select consultations that recorded a medication change, then ask which letters documented a follow-up plan. Filtering in the database first would limit the number of letters the local model needs to read.
+A reviewer sees the suggested sentence alongside alternatives from the same letter. They can check the page, choose better evidence or leave the case pending. The app keeps the original suggestion and the reviewer’s correction separately.
 
-The cohort audit is a design proposal. The prototype is for demonstration only and has not been validated for clinical use.
+The demo uses three prepared cases and resets on exit. Two temporary SQLCipher databases separate identity details from clinical records. Automated tests check that the clinical key cannot open the identity database and that evidence from one letter cannot be saved against another.
+
+## Earlier prototype walkthrough
+
+![Illustrated walkthrough of a fictional consultation letter, a medication change and a follow-up blood test](walkthrough.gif)
+
+This illustration shows how the earlier Letter Tracker prototype turned a letter into a follow-up task. The current desktop work focuses on checking the evidence behind each extracted fact.
+
+## Next evaluation
+
+The review collection contains 50 synthetic neurology letters covering 25 patients, each with an initial consultation and a follow-up. Human review is pending. I’ll keep both visits for each patient together when separating development and evaluation data.
+
+The planned audit workflow uses SQL to identify eligible consultations, then reads each relevant letter locally. Clinical use requires further validation.
 
 ---
 
-Application source code is private. All rights reserved.
+This public portfolio contains a project overview and an illustrated walkthrough. The application source code is private. All rights reserved.
